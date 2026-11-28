@@ -10,10 +10,10 @@ experiments:
   - id: a1_smoke
     kind: a1
     out_csv: results/raw/a1_smoke.csv
-    ns: [1000000]
+    ns: [10000000]
     p_list: [1, 2, 4, 8]
     pattern: verify
-    repeat_kernel: 5
+    repeat_kernel: 3
     runs:
       - { impl: dot_seq, variant: seq, p_list: [1] }
       - { impl: dot_omp, variant: reduction }
