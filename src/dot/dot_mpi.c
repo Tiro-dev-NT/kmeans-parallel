@@ -10,6 +10,7 @@ int main(int argc, char **argv) {
     MPI_Comm_size(MPI_COMM_WORLD, &size);
 
     DotConfig cfg;
+    memset(&cfg, 0, sizeof(cfg));
     int parse_rc = 0;
     if (rank == 0) {
         parse_rc = dot_parse_cli(argc, argv, &cfg, "mpi");
