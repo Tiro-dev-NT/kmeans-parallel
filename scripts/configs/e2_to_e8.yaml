@@ -1,0 +1,128 @@
+# Experiments E2-E8: K sweep, D sweep, skewed dist, false sharing, weak scaling, convergence, breakdown
+meta:
+  physical_cores: 16
+  warmup: 1
+  reps: 5
+  interleave: true
+  seed: 42
+
+experiments:
+  - id: e2_clusters
+    kind: kmeans
+    out_csv: results/raw/e2_clusters.csv
+    ns: [1000000]
+    d: 16
+    ks: [4, 16, 64]
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    runs:
+      - { impl: seq, variant: "-", p_list: [1] }
+      - { impl: omp, variant: atomic, p_list: [16] }
+      - { impl: omp, variant: critical, p_list: [16] }
+      - { impl: omp, variant: local, p_list: [16] }
+      - { impl: omp, variant: reduction, p_list: [16] }
+      - { impl: mpi, variant: "-", p_list: [16] }
+
+  - id: e3_dimensions
+    kind: kmeans
+    out_csv: results/raw/e3_dimensions.csv
+    ns: [1000000]
+    ds: [2, 16, 64]
+    k: 16
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    runs:
+      - { impl: seq, variant: "-", p_list: [1] }
+      - { impl: omp, variant: reduction, p_list: [16] }
+      - { impl: mpi, variant: "-", p_list: [16] }
+
+  - id: e4_skewed
+    kind: kmeans
+    out_csv: results/raw/e4_skewed.csv
+    ns: [1000000]
+    d: 16
+    ks: [4, 16]
+    dists: [uniform, skewed]
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    runs:
+      - { impl: seq, variant: "-", p_list: [1] }
+      - { impl: omp, variant: atomic, p_list: [16] }
+      - { impl: omp, variant: local, p_list: [16] }
+      - { impl: omp, variant: reduction, p_list: [16] }
+
+  - id: e5_false_sharing
+    kind: kmeans
+    out_csv: results/raw/e5_false_sharing.csv
+    ns: [1000000]
+    d: 16
+    k: 4
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    runs:
+      - { impl: omp, variant: local, p_list: [4, 8, 16] }
+      - { impl: omp, variant: local-nopad, p_list: [4, 8, 16] }
+
+  - id: e6_weak_scaling
+    kind: kmeans
+    out_csv: results/raw/e6_weak_scaling.csv
+    d: 16
+    k: 16
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    weak_n_per_p: 1000000
+    runs:
+      - { impl: omp, variant: reduction, p_list: [1, 2, 4, 8, 16] }
+      - { impl: mpi, variant: "-", p_list: [1, 2, 4, 8, 16] }
+
+  - id: e7_convergence
+    kind: kmeans
+    out_csv: results/raw/e7_convergence.csv
+    ns: [100000]
+    d: 16
+    k: 16
+    dist: uniform
+    inits: [random, kmeans++]
+    seeds: [42, 43, 44, 45, 46]
+    max_iter: 100
+    tol: 1.0e-6
+    fuse: 1
+    eval_ari: true
+    runs:
+      - { impl: omp, variant: reduction, p_list: [16] }
+
+  - id: e8_breakdown
+    kind: kmeans
+    out_csv: results/raw/e8_breakdown.csv
+    ns: [1000000]
+    d: 16
+    k: 16
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 0
+    runs:
+      - { impl: seq, variant: "-", p_list: [1] }
+      - { impl: omp, variant: reduction, p_list: [16] }
+      - { impl: mpi, variant: "-", p_list: [16] }

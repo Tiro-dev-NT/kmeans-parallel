@@ -1,0 +1,20 @@
+# Fast end-to-end smoke configuration (< 1 minute) for verifying pipeline
+meta:
+  physical_cores: 16
+  warmup: 1
+  reps: 5
+  interleave: true
+  seed: 42
+
+experiments:
+  - id: a1_smoke
+    kind: a1
+    out_csv: results/raw/a1_smoke.csv
+    ns: [10000000]
+    p_list: [1, 2, 4, 8]
+    pattern: verify
+    repeat_kernel: 3
+    runs:
+      - { impl: dot_seq, variant: seq, p_list: [1] }
+      - { impl: dot_omp, variant: reduction }
+      - { impl: dot_mpi, variant: mpi }
