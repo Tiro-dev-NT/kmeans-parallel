@@ -1,0 +1,27 @@
+# Experiment E1: Strong scaling across 3 dataset sizes N in {1e5, 1e6, 1e7}
+meta:
+  physical_cores: 16
+  warmup: 1
+  reps: 5
+  interleave: true
+  seed: 42
+
+experiments:
+  - id: e1_strong_scaling
+    kind: kmeans
+    out_csv: results/raw/e1_strong_scaling.csv
+    d: 16
+    k: 16
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    runs:
+      - { impl: seq, variant: "-", ns: [100000, 1000000, 10000000], p_list: [1] }
+      - { impl: omp, variant: reduction, ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 8, 16, 32] }
+      - { impl: omp, variant: local, ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 8, 16] }
+      - { impl: omp, variant: atomic, ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 8, 16] }
+      - { impl: omp, variant: critical, ns: [100000, 1000000], p_list: [1, 2, 4, 8, 16] }
+      - { impl: mpi, variant: "-", ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 8, 16] }
