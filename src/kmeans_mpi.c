@@ -198,6 +198,7 @@ int main(int argc, char **argv) {
     double t_start = MPI_Wtime();
 
     Config cfg;
+    memset(&cfg, 0, sizeof(cfg));
     int parse_rc = 0;
     if (rank == 0) {
         parse_rc = cli_parse(argc, argv, &cfg);
