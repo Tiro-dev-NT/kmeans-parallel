@@ -28,10 +28,7 @@ int main(int argc, char **argv) {
     double result = 0.0;
     double t1 = dot_now_sec();
     for (int r = 0; r < cfg.repeat_kernel; r++) {
-        double s = 0.0;
-        for (int64_t i = 0; i < cfg.n; i++) {
-            s += a[i] * b[i];
-        }
+        double s = dot_kernel_unrolled(a, b, cfg.n);
         result = s;
         sink += s;
     }

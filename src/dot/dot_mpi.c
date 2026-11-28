@@ -68,10 +68,7 @@ int main(int argc, char **argv) {
 
     for (int r = 0; r < rep_kernel_bcast; r++) {
         double tc0 = MPI_Wtime();
-        double local_s = 0.0;
-        for (int64_t i = 0; i < local_n; i++) {
-            local_s += a[i] * b[i];
-        }
+        double local_s = dot_kernel_unrolled(a, b, local_n);
         double tc1 = MPI_Wtime();
         t_compute_acc += (tc1 - tc0);
 
