@@ -1,0 +1,41 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install OpenMPI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libopenmpi-dev openmpi-bin
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install numpy pandas scikit-learn pyyaml matplotlib
+
+      - name: Build release targets with strict warnings
+        run: make all CFLAGS="-O2 -fopenmp -Wall -Wextra -Werror"
+
+      - name: Run automated test suite
+        run: |
+          if [ -f tests/run_tests.py ]; then
+            make test
+          else
+            echo "tests/run_tests.py not present yet; skipping test step."
+          fi
+
+      - name: Build AddressSanitizer targets
+        run: make debug

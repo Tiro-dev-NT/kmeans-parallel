@@ -1,0 +1,22 @@
+# Default reviewers & file ownership (Project TTSS - Group 2)
+*                       @Tiro-dev-NT
+
+# [L] Leader ownership: common implementation, sequential, OpenMP, optional CUDA
+/src/common/            @Tiro-dev-NT
+/src/kmeans_seq.c       @Tiro-dev-NT
+/src/kmeans_omp.c       @Tiro-dev-NT
+/src/kmeans_cuda.cu     @Tiro-dev-NT
+
+# [M] Member 2 ownership: A1 dot product, MPI, data tools, test suite, bench/plot, README
+/src/dot/               @latdat
+/src/kmeans_mpi.c       @latdat
+/tools/                 @latdat
+/tests/                 @latdat
+/scripts/               @latdat
+/README.md              @latdat
+
+# Shared contracts (changes require both approvals)
+/src/common/*.h         @Tiro-dev-NT @latdat
+/Makefile               @Tiro-dev-NT @latdat
+/.github/               @Tiro-dev-NT @latdat
+/docs/                  @Tiro-dev-NT @latdat

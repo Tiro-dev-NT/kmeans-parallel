@@ -1,0 +1,34 @@
+# Build artifacts & binaries
+build/
+bin/
+*.o
+*.out
+*.exe
+
+# Large generated datasets (reproduced via tools/gen_data.py)
+data/
+*.bin
+*.labels
+*.init.bin
+
+# Keep committed small test fixtures
+!tests/data/
+!tests/data/*.bin
+!tests/data/*.labels
+!tests/data/*.init.bin
+
+# Temporary scratch outputs
+results/tmp/
+*.jsonl
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
