@@ -24,11 +24,8 @@ def bin_path(name: str) -> str:
 
 
 def mpi_cmd(np_val: int, extra_args: list[str]) -> list[str]:
-    cpu_cnt = os.cpu_count() or 1
-    cmd = ["mpirun", "-np", str(np_val)]
-    if np_val > cpu_cnt:
-        cmd.append("--oversubscribe")
-    return cmd + extra_args
+    # Functional tests may run on 2-core CI runners where logical vCPUs > physical slots.
+    return ["mpirun", "--oversubscribe", "-np", str(np_val)] + extra_args
 
 
 def run_json_cmd(cmd: list[str], env_extra: dict[str, str] | None = None) -> dict:

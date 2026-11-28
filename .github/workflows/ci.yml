@@ -32,7 +32,7 @@ jobs:
       - name: Run automated test suite
         run: |
           if [ -f tests/run_tests.py ]; then
-            make test
+            make test PYTHON=python
           else
             echo "tests/run_tests.py not present yet; skipping test step."
           fi
