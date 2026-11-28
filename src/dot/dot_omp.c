@@ -1,6 +1,14 @@
 #include <omp.h>
 #include "dot_common.h"
 
+static inline double omp_wall_sec(void) {
+#ifdef _WIN32
+    return dot_now_sec();
+#else
+    return omp_get_wtime();
+#endif
+}
+
 int main(int argc, char **argv) {
     DotConfig cfg;
     int rc = dot_parse_cli(argc, argv, &cfg, "reduction");
@@ -18,9 +26,9 @@ int main(int argc, char **argv) {
     }
 
     omp_set_num_threads(cfg.threads);
-    double t_start = omp_get_wtime();
+    double t_start = omp_wall_sec();
 
-    double t0 = omp_get_wtime();
+    double t0 = omp_wall_sec();
     double *a = dot_alloc_aligned((size_t)cfg.n);
     double *b = dot_alloc_aligned((size_t)cfg.n);
     if (!a || !b) {
@@ -36,11 +44,11 @@ int main(int argc, char **argv) {
         a[i] = dot_val_a(i, cfg.pattern);
         b[i] = dot_val_b(i, cfg.pattern);
     }
-    double t_init = omp_get_wtime() - t0;
+    double t_init = omp_wall_sec() - t0;
 
     volatile double sink = 0.0;
     double result = 0.0;
-    double t1 = omp_get_wtime();
+    double t1 = omp_wall_sec();
 
     for (int r = 0; r < cfg.repeat_kernel; r++) {
         double s = 0.0;
@@ -70,9 +78,9 @@ int main(int argc, char **argv) {
         sink += s;
     }
 
-    double t_compute = (omp_get_wtime() - t1) / (double)cfg.repeat_kernel;
+    double t_compute = (omp_wall_sec() - t1) / (double)cfg.repeat_kernel;
     (void)sink;
-    double t_total = omp_get_wtime() - t_start;
+    double t_total = omp_wall_sec() - t_start;
 
     int write_rc = dot_append_json(cfg.out, "dot_omp", &cfg, cfg.threads,
                                    result, t_init, t_compute, 0.0, t_total);
