@@ -67,6 +67,7 @@ int kmeans_run(const Dataset *ds, const Config *cfg,
                 for (int c = 0; c < k; c++) {
                     const double *mc = centroids + (size_t)c * (size_t)d;
                     double dist = 0.0;
+                    #pragma omp simd reduction(+:dist)   /* same SIMD sum as kmeans_omp.c (-fopenmp-simd) */
                     for (int32_t j = 0; j < d; j++) {
                         double diff = xi[j] - mc[j];
                         dist += diff * diff;
@@ -98,6 +99,7 @@ int kmeans_run(const Dataset *ds, const Config *cfg,
                 for (int c = 0; c < k; c++) {
                     const double *mc = centroids + (size_t)c * (size_t)d;
                     double dist = 0.0;
+                    #pragma omp simd reduction(+:dist)   /* same SIMD sum as kmeans_omp.c (-fopenmp-simd) */
                     for (int32_t j = 0; j < d; j++) {
                         double diff = xi[j] - mc[j];
                         dist += diff * diff;
@@ -239,9 +241,8 @@ int main(int argc, char **argv) {
         cfg.tol = tol_bcast;
         cfg.seed = seed_bcast;
         cfg.variant = "-";
-    } else {
-        want_labels = cfg_ints[4];
     }
+    want_labels = cfg_ints[4];   /* every rank must know: all of them join MPI_Gatherv */
 
     Dataset full_ds = {0, 0, NULL};
     double *centroids = NULL;
