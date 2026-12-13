@@ -9,7 +9,7 @@ meta:
 experiments:
   - id: e2_clusters
     kind: kmeans
-    out_csv: results/raw/e2_clusters.csv
+    out_csv: results/may-M/raw/e2_clusters.csv
     ns: [1000000]
     d: 16
     ks: [4, 16, 64]
@@ -29,7 +29,7 @@ experiments:
 
   - id: e3_dimensions
     kind: kmeans
-    out_csv: results/raw/e3_dimensions.csv
+    out_csv: results/may-M/raw/e3_dimensions.csv
     ns: [1000000]
     ds: [2, 16, 64]
     k: 16
@@ -46,7 +46,7 @@ experiments:
 
   - id: e4_skewed
     kind: kmeans
-    out_csv: results/raw/e4_skewed.csv
+    out_csv: results/may-M/raw/e4_skewed.csv
     ns: [1000000]
     d: 16
     ks: [4, 16]
@@ -64,7 +64,7 @@ experiments:
 
   - id: e5_false_sharing
     kind: kmeans
-    out_csv: results/raw/e5_false_sharing.csv
+    out_csv: results/may-M/raw/e5_false_sharing.csv
     ns: [1000000]
     d: 16
     k: 4
@@ -80,7 +80,7 @@ experiments:
 
   - id: e6_weak_scaling
     kind: kmeans
-    out_csv: results/raw/e6_weak_scaling.csv
+    out_csv: results/may-M/raw/e6_weak_scaling.csv
     d: 16
     k: 16
     dist: uniform
@@ -96,7 +96,7 @@ experiments:
 
   - id: e7_convergence
     kind: kmeans
-    out_csv: results/raw/e7_convergence.csv
+    out_csv: results/may-M/raw/e7_convergence.csv
     ns: [100000]
     d: 16
     k: 16
@@ -112,7 +112,7 @@ experiments:
 
   - id: e8_breakdown
     kind: kmeans
-    out_csv: results/raw/e8_breakdown.csv
+    out_csv: results/may-M/raw/e8_breakdown.csv
     ns: [1000000]
     d: 16
     k: 16
