@@ -1,0 +1,30 @@
+# E1 strong scaling on machine L: Ryzen AI 5 340, 6 physical cores / 12 threads (lscpu in WSL)
+# Same data, D, K and reps as machine M's E1 so the two machines can be compared.
+meta:
+  physical_cores: 6
+  warmup: 1
+  reps: 5
+  interleave: true
+  seed: 42
+
+experiments:
+  - id: e1_strong_scaling
+    kind: kmeans
+    out_csv: results/may-L/raw/e1_strong_scaling.csv
+    d: 16
+    k: 16
+    dist: uniform
+    init: kmeans++
+    seed: 42
+    max_iter: 20
+    tol: 0.0
+    fuse: 1
+    runs:
+      - { impl: seq, variant: "-", ns: [100000, 1000000, 10000000], p_list: [1] }
+      # 16 > 12 hardware threads on purpose: shows that extra threads slow it down
+      - { impl: omp, variant: reduction, ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 6, 8, 12, 16] }
+      - { impl: omp, variant: local, ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 6, 12] }
+      - { impl: omp, variant: atomic, ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 6, 12] }
+      - { impl: omp, variant: critical, ns: [100000, 1000000], p_list: [1, 2, 4, 6, 12] }
+      # p = 12 > physical_cores 6: needs run_bench --allow-oversubscribe (make bench passes it)
+      - { impl: mpi, variant: "-", ns: [100000, 1000000, 10000000], p_list: [1, 2, 4, 6, 12] }

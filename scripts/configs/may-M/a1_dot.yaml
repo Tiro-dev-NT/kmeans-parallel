@@ -9,7 +9,7 @@ meta:
 experiments:
   - id: a1_dot
     kind: a1
-    out_csv: results/raw/a1_dot.csv
+    out_csv: results/may-M/raw/a1_dot.csv
     pattern: verify
     runs:
       - { impl: dot_seq, variant: seq, ns: [1000000, 10000000, 100000000], p_list: [1], repeat_kernel_by_n: { "1000000": 10, "10000000": 3, "100000000": 1 } }
