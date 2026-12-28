@@ -55,9 +55,17 @@ if os.path.exists("/etc/os-release"):
                 os_pretty = line.split("=", 1)[1].strip().strip('"')
                 break
 
-gcc_ver = run_cmd(["gcc", "--version"]).splitlines()[0] if shutil.which("gcc") else ""
-mpicc_ver = run_cmd(["mpicc", "--version"]).splitlines()[0] if shutil.which("mpicc") else ""
-mpirun_ver = run_cmd(["mpirun", "--version"]).splitlines()[0] if shutil.which("mpirun") else ""
+def first_line(cmd: list[str]) -> str:
+    # Empty output must not crash: Ubuntu's Open MPI 5 prints `mpirun --version` to stderr only, exit 0.
+    if not shutil.which(cmd[0]):
+        return ""
+    lines = run_cmd(cmd).splitlines()
+    return lines[0] if lines else ""
+
+
+gcc_ver = first_line(["gcc", "--version"])
+mpicc_ver = first_line(["mpicc", "--version"])
+mpirun_ver = first_line(["mpirun", "--version"]) or first_line(["ompi_info", "--version"])
 
 openmp_macro = ""
 if shutil.which("gcc"):

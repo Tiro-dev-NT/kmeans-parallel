@@ -9,7 +9,7 @@ meta:
 experiments:
   - id: e1_strong_scaling
     kind: kmeans
-    out_csv: results/raw/e1_strong_scaling.csv
+    out_csv: results/may-M/raw/e1_strong_scaling.csv
     d: 16
     k: 16
     dist: uniform

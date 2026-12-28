@@ -92,6 +92,15 @@ def plot_a1(a1_df: pd.DataFrame, out_dir: str, env_note: str) -> None:
         print(f"[plot] Saved {out_file}")
 
 
+def speedup_iqr(g: pd.DataFrame) -> tuple:
+    """IQR error bars for speedup = T1 / t_compute_median: the band is T1/q3 .. T1/q1."""
+    s = g["speedup"].to_numpy(dtype=float)
+    t1 = s * g["t_compute_median"].to_numpy(dtype=float)
+    lo = np.maximum(0.0, s - t1 / g["t_compute_q3"].to_numpy(dtype=float))
+    hi = np.maximum(0.0, t1 / g["t_compute_q1"].to_numpy(dtype=float) - s)
+    return np.nan_to_num(lo), np.nan_to_num(hi)
+
+
 def plot_e1(df: pd.DataFrame, out_dir: str, env_note: str) -> None:
     e1 = df[df["exp"] == "e1_strong_scaling"]
     if e1.empty:
@@ -104,19 +113,22 @@ def plot_e1(df: pd.DataFrame, out_dir: str, env_note: str) -> None:
                 continue
             g = g.sort_values("p")
             lbl = f"{impl}-{var}" if var != "-" else impl
-            ax1.plot(g["p"], g["speedup"], marker="o", label=lbl)
-            ax2.plot(g["p"], g["efficiency"] * 100.0, marker="s", label=lbl)
+            lo, hi = speedup_iqr(g)
+            p_arr = g["p"].to_numpy(dtype=float)
+            ax1.errorbar(g["p"], g["speedup"], yerr=[lo, hi], marker="o", capsize=3, label=lbl)
+            ax2.errorbar(g["p"], g["efficiency"] * 100.0, yerr=[lo / p_arr * 100.0, hi / p_arr * 100.0],
+                         marker="s", capsize=3, label=lbl)
 
         p_max = int(g_n["p"].max())
         p_line = np.array([1, p_max])
         ax1.plot(p_line, p_line, "k--", alpha=0.6, label="Ideal (y = p)")
-        ax1.set_title(f"E1 Strong Scaling Speedup (N={int(n_val):.0e})")
+        ax1.set_title(f"E1 Strong Scaling Speedup (N={int(n_val):.0e}, Median ± IQR)")
         ax1.set_xlabel("Threads / Ranks (p)")
         ax1.set_ylabel("Speedup (T_seq / T_p)")
         ax1.legend(fontsize=8)
 
         ax2.axhline(100.0, color="k", linestyle="--", alpha=0.5, label="Ideal (100%)")
-        ax2.set_title(f"E1 Parallel Efficiency (N={int(n_val):.0e})")
+        ax2.set_title(f"E1 Parallel Efficiency (N={int(n_val):.0e}, Median ± IQR)")
         ax2.set_xlabel("Threads / Ranks (p)")
         ax2.set_ylabel("Efficiency (%)")
         ax2.legend(fontsize=8)
@@ -189,8 +201,9 @@ def plot_e2_to_e8(df: pd.DataFrame, out_dir: str, env_note: str) -> None:
         for (impl, var), g in e3[e3["impl"] != "seq"].groupby(["impl", "variant"]):
             g = g.sort_values("D")
             lbl = f"{impl}-{var}" if var != "-" else impl
-            ax.plot(g["D"], g["speedup"], marker="o", label=lbl)
-        ax.set_title(f"E3: Speedup vs Dimension D\n{env_note}" if env_note else "E3: Speedup vs Dimension D")
+            lo, hi = speedup_iqr(g)
+            ax.errorbar(g["D"], g["speedup"], yerr=[lo, hi], marker="o", capsize=3, label=lbl)
+        ax.set_title(f"E3: Speedup vs Dimension D (Median ± IQR)\n{env_note}" if env_note else "E3: Speedup vs Dimension D (Median ± IQR)")
         ax.set_xlabel("Dimension (D)")
         ax.set_ylabel("Speedup (T_seq / T_p)")
         ax.legend()
@@ -275,6 +288,10 @@ def plot_e2_to_e8(df: pd.DataFrame, out_dir: str, env_note: str) -> None:
             vals = e8[col].fillna(0.0).to_numpy()
             ax.bar(x, vals, bottom=bottom, label=name)
             bottom += vals
+        # IQR of the whole run (t_total), drawn on top of the stacked phase medians
+        tot_lo = np.maximum(0.0, (e8["t_total_median"] - e8["t_total_q1"]).fillna(0.0).to_numpy())
+        tot_hi = np.maximum(0.0, (e8["t_total_q3"] - e8["t_total_median"]).fillna(0.0).to_numpy())
+        ax.errorbar(x, bottom, yerr=[tot_lo, tot_hi], fmt="none", ecolor="k", capsize=4, label="IQR of t_total")
         ax.set_xticks(x)
         ax.set_xticklabels(labels)
         ax.set_ylabel("Median Time (s)")

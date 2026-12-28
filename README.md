@@ -15,6 +15,8 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install numpy pandas matplotlib scikit-learn pyyaml
 ```
 
+> **Python trong venv:** Makefile mặc định gọi `python3` của hệ thống. Nếu thư viện chỉ cài trong `.venv`, thêm `PYTHON=.venv/bin/python` vào **mỗi** lệnh `make test`, `make bench`, `make analyze`, `make plot` (ví dụ `make test PYTHON=.venv/bin/python`); thiếu thì sẽ báo `ModuleNotFoundError`.
+
 > **Windows:** Dùng **WSL2 Ubuntu** (`wsl --install -d Ubuntu`) để có đầy đủ `gcc` (OpenMP), `mpicc`/`mpirun` (OpenMPI), ThreadSanitizer và `env_info.sh`.
 
 ---
@@ -63,6 +65,8 @@ make debug && ./bin/dot_omp --n 100000 --threads 4 --variant reduction
 make tsan  && OMP_NUM_THREADS=4 ./bin/dot_omp_tsan --n 100000 --threads 4 --variant reduction
 ```
 
+> **Lưu ý về ThreadSanitizer với GCC:** libgomp (runtime OpenMP của GCC) không được TSan theo dõi, nên `make tsan` có thể báo cảnh báo **giả** ngay cả với chương trình đúng (đã thử: một chương trình đối chứng không có tranh chấp vẫn bị báo). Vì vậy nhóm kiểm tranh chấp dữ liệu bằng **phép thử ép tải**: N = 100 000, D = 16, K = 16; 5 biến thể × có/không `--no-fuse` × 10 lần × 12 luồng; nhãn phải trùng từng byte với bản tuần tự và SSE lệch < 1e-9 (kết quả ngày 12/12: đạt 100/100 lần). TSan chính xác cần clang + libomp (`sudo apt install clang libomp-dev`).
+
 ---
 
 ## 4. Định dạng dữ liệu & Tham số CLI
@@ -71,6 +75,32 @@ make tsan  && OMP_NUM_THREADS=4 ./bin/dot_omp_tsan --n 100000 --threads 4 --vari
 - Byte `[0..7]`: `int64_t N` (little-endian, số điểm)
 - Byte `[8..11]`: `int32_t D` (little-endian, số chiều)
 - Byte `[12..]`: `N * D` giá trị `double` (IEEE-754 float64, row-major)
+
+### Tham số dòng lệnh (`kmeans_seq`, `kmeans_omp`, `kmeans_mpi`)
+
+| Tham số | Mặc định | Ý nghĩa |
+|---|---|---|
+| `--input FILE` | (bắt buộc) | Tệp dữ liệu `.bin` |
+| `--k K` | (bắt buộc) | Số cụm, K ≥ 1 |
+| `--init random\|kmeans++\|file` | `kmeans++` | Cách chọn tâm ban đầu (chạy tuần tự, mọi bản dùng chung một tâm đầu) |
+| `--init-file FILE` | | Tệp tâm ban đầu, bắt buộc khi `--init file` |
+| `--seed S` | `42` | Hạt giống ngẫu nhiên cho khởi tạo |
+| `--max-iter N` | `20` | Số vòng tối đa |
+| `--tol T` | `0` | Dừng sớm khi độ dịch tâm < T; `0` = luôn chạy đủ `--max-iter` vòng |
+| `--threads P` | `1` | Số luồng (OpenMP); MPI dùng số tiến trình của `mpirun -np` |
+| `--variant V` | `-` (= `reduction`) | Chỉ OpenMP: cách cộng dồn `sum`/`count`, xem bảng dưới |
+| `--no-fuse` | (tắt) | Tách vòng gán và vòng cộng dồn thành 2 vòng riêng (để đo từng pha, E8) |
+| `--labels-out FILE` | | Ghi nhãn từng điểm (int32) |
+| `--out FILE` | stdout | Ghi kết quả JSONL |
+| `--rep R` | `0` | Số thứ tự lần đo, chỉ ghi vào kết quả |
+
+| `--variant` | Cách cộng dồn |
+|---|---|
+| `atomic` | `#pragma omp atomic` cho từng phép cộng vào mảng chung |
+| `critical` | Một vùng `critical` bọc cả khối cộng của một điểm |
+| `local` | Mỗi luồng một bản `sum`/`count` riêng, đệm tới 64 byte, gộp theo thứ tự luồng |
+| `local-nopad` | Như `local` nhưng không đệm (cố ý để đo false sharing, E5) |
+| `reduction` | `reduction(+:sum[0:K*D]) reduction(+:count[0:K])` của OpenMP (mặc định) |
 
 ### Ví dụ chạy thủ công
 ```bash
@@ -94,18 +124,16 @@ mpirun -np 8 --bind-to core \
 ## 5. Tái lập toàn bộ thí nghiệm & Biểu đồ
 
 ```bash
-# Ghi thông số môi trường -> results/env.json
-bash scripts/env_info.sh
-
 # Chạy thử pipeline (A1 smoke < 1 phút)
 python3 scripts/run_bench.py --config scripts/configs/smoke.yaml --skip-missing
 
-# Chạy đầy đủ thí nghiệm A1 và E1-E8
-python3 scripts/run_bench.py --config scripts/configs/a1_dot.yaml
-python3 scripts/run_bench.py --config scripts/configs/e1_strong_scaling.yaml
-python3 scripts/run_bench.py --config scripts/configs/e2_to_e8.yaml
+# Kết quả tách theo máy: results/<máy>/ (cấu hình ở scripts/configs/<máy>/)
+# Máy M (máy chính): A1 + E1-E8. Trước khi đo, chạy `lscpu` và sửa physical_cores, p_list trong scripts/configs/may-M/ cho khớp số lõi vật lý
+make env MAY=may-M        # ghi results/may-M/env.json
+make bench MAY=may-M      # chạy mọi cấu hình trong scripts/configs/may-M/
+make analyze MAY=may-M    # median, IQR, speedup, Karp-Flatt -> results/may-M/summary.csv
+make plot MAY=may-M       # biểu đồ -> results/may-M/figures/
 
-# Tổng hợp thống kê (median, IQR, speedup, Karp-Flatt) và vẽ biểu đồ
-python3 scripts/analyze.py --input results/raw --out results/summary.csv
-python3 scripts/plot.py --summary results/summary.csv --out-dir results/figures
+# Máy L (6 lõi / 12 luồng): A1 + E1-E8 (E2, E3, E4, E7, E8 ở p = 6; E5 quét p = 2, 4, 6, 12; E6 quét p = 1, 2, 4, 6, 12)
+make env MAY=may-L && make bench MAY=may-L && make analyze MAY=may-L && make plot MAY=may-L
 ```

@@ -6,6 +6,8 @@ PYTHON  ?= python3
 # command-line overrides like `make all CFLAGS="-O2 -fopenmp -Wall -Wextra -Werror"` work cleanly.
 BASE_CPPFLAGS := -Isrc -D_POSIX_C_SOURCE=200809L -std=c11
 CFLAGS        ?= -O3 -march=native -fopenmp -Wall -Wextra
+# seq/MPI drop -fopenmp but keep `omp simd` loops vectorised like kmeans_omp.c (fair T_seq baseline)
+SIMD_FLAGS    := -fopenmp-simd
 LDFLAGS       ?= -lm
 
 ifeq ($(OS),Windows_NT)
@@ -73,13 +75,13 @@ $(BIN_DIR)/dot_mpi$(EXE): src/dot/dot_mpi.c | $(BIN_DIR)
 	$(MPICC) $(BASE_CPPFLAGS) $(filter-out -fopenmp,$(CFLAGS)) $< -o $@ $(LDFLAGS)
 
 $(BIN_DIR)/kmeans_seq$(EXE): src/kmeans_seq.c $(COMMON_OBJS) | $(BIN_DIR)
-	$(CC) $(BASE_CPPFLAGS) $(filter-out -fopenmp,$(CFLAGS)) $^ -o $@ $(LDFLAGS)
+	$(CC) $(BASE_CPPFLAGS) $(filter-out -fopenmp,$(CFLAGS)) $(SIMD_FLAGS) $^ -o $@ $(LDFLAGS)
 
 $(BIN_DIR)/kmeans_omp$(EXE): src/kmeans_omp.c $(COMMON_OBJS) | $(BIN_DIR)
 	$(CC) $(BASE_CPPFLAGS) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
 $(BIN_DIR)/kmeans_mpi$(EXE): src/kmeans_mpi.c $(COMMON_OBJS) | $(BIN_DIR)
-	$(MPICC) $(BASE_CPPFLAGS) $(filter-out -fopenmp,$(CFLAGS)) $^ -o $@ $(LDFLAGS)
+	$(MPICC) $(BASE_CPPFLAGS) $(filter-out -fopenmp,$(CFLAGS)) $(SIMD_FLAGS) $^ -o $@ $(LDFLAGS)
 
 debug:
 	$(MAKE) all CFLAGS="-O0 -g -fopenmp -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer"
@@ -97,17 +99,21 @@ tsan:
 test:
 	$(PYTHON) tests/run_tests.py --verbose
 
+# Machine that runs the experiments: may-M (main, default) or may-L. Example: make bench MAY=may-L
+MAY ?= may-M
+RES := results/$(MAY)
+
 env:
-	bash scripts/env_info.sh
+	bash scripts/env_info.sh $(RES)/env.json
 
 bench:
-	$(PYTHON) scripts/run_bench.py --config scripts/configs/e1_strong_scaling.yaml
+	for f in scripts/configs/$(MAY)/*.yaml; do $(PYTHON) scripts/run_bench.py --config $$f --allow-oversubscribe || exit 1; done
 
 analyze:
-	$(PYTHON) scripts/analyze.py --input results/raw --out results/summary.csv
+	$(PYTHON) scripts/analyze.py --input $(RES)/raw --out $(RES)/summary.csv --a1-out $(RES)/a1_summary.csv
 
 plot:
-	$(PYTHON) scripts/plot.py --summary results/summary.csv --out-dir results/figures
+	$(PYTHON) scripts/plot.py --summary $(RES)/summary.csv --a1-summary $(RES)/a1_summary.csv --env $(RES)/env.json --out-dir $(RES)/figures
 
 clean:
 	rm -rf $(BUILD_DIR) $(BIN_DIR) *.o *.exe
